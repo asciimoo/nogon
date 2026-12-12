@@ -1910,7 +1910,38 @@ test('pinned searches stay with their account and instance in a shared browser',
   await expect(pinned.getByRole('button', { name: 'svelte', exact: true })).toBeVisible();
 });
 
-test('recent searches stay visible and can be rerun without hiding controls', async ({ page }) => {
+test('recent searches can be dismissed from home until another visit', async ({ page }) => {
+  let updated = '2026-01-01T10:00:00Z';
+  await page.route('**/api/stats', (route) =>
+    route.fulfill({
+      json: {
+        doc_count: 3,
+        recent_searches: [
+          { id: 1, query: 'svelte', updated_at: updated },
+          { id: 2, query: 'svelte', updated_at: '2026-01-01T09:00:00Z' },
+          { id: 3, query: 'golang' },
+        ],
+      },
+    }),
+  );
+  await page.goto('/');
+  const recent = page.getByRole('region', { name: 'Recent searches' });
+  const search = recent.getByRole('button', { name: 'svelte', exact: true });
+  await expect(recent.getByRole('link', { name: 'View history' })).toHaveAttribute(
+    'href',
+    /history$/,
+  );
+  await recent.getByRole('button', { name: 'Dismiss recent search: svelte' }).click();
+  await expect(search).toHaveCount(0);
+  await page.reload();
+  await expect(recent.getByRole('button', { name: 'golang', exact: true })).toBeVisible();
+  await expect(search).toHaveCount(0);
+  updated = '2026-01-02T10:00:00Z';
+  await page.reload();
+  await expect(search).toBeVisible();
+});
+
+test('recent searches ignore old hidden entries and can be rerun', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('deletedSearches', JSON.stringify(['svelte', 'golang']));
   });
@@ -1918,8 +1949,6 @@ test('recent searches stay visible and can be rerun without hiding controls', as
   const recents = page.getByRole('region', { name: 'Recent searches' });
   await expect(recents.getByRole('button', { name: 'svelte', exact: true })).toBeVisible();
   await expect(recents.getByRole('button', { name: 'golang', exact: true })).toBeVisible();
-  await expect(recents.getByRole('button', { name: /hide/i })).toHaveCount(0);
-  await expect(recents).not.toContainText('Hiding searches');
   await page.reload();
   await expect(recents.getByRole('button', { name: 'svelte', exact: true })).toBeVisible();
   await expect(recents.getByRole('button', { name: 'golang', exact: true })).toBeVisible();

@@ -251,17 +251,25 @@
   let deleteError: string | null = $state(null);
   let deleteErrorTimer: any = null;
 
-  let recentSearches: string[] = $state([]);
+  let recentItems = $state.raw<HistoryItem[]>([]);
+  const recentSearches = $derived(recentItems.map((item) => item.query));
+  let dismissed = $state.raw<string[]>([]);
   let pinnedSearches = $state.raw<string[]>([]);
-  const pinPrefix = $derived.by(() => {
+  const homeScope = $derived.by(() => {
     const config = $publicConfig;
     if (!config) return null;
     const owner = config.authenticated ? (config.userId ?? 'instance') : 'guest';
-    return `nogon-pinned-search:${JSON.stringify([config.basePath || '/', owner])}:`;
+    return JSON.stringify([config.basePath || '/', owner]);
   });
+  const pinPrefix = $derived(homeScope ? `nogon-pinned-search:${homeScope}:` : null);
+  const dismissedKey = $derived(homeScope ? `nogon-dismissed-searches:${homeScope}` : null);
   const currentSearchPinned = $derived(pinnedSearches.includes(query.trim()));
   const recentUnpinnedSearches = $derived(
-    [...new Set(recentSearches)]
+    [
+      ...new Set(
+        recentItems.filter((item) => !dismissed.includes(visitKey(item))).map((item) => item.query),
+      ),
+    ]
       .filter((search) => !pinnedSearches.includes(search.trim()))
       .slice(0, 8),
   );
@@ -421,13 +429,6 @@
   const hotkeyByAction = $derived(
     Object.fromEntries(Object.entries(config.hotkeys).map(([key, action]) => [action, key])),
   );
-
-  const chipColors = [
-    { border: 'border-nogon-indigo', bg: 'bg-nogon-indigo/10', text: 'text-nogon-indigo' },
-    { border: 'border-nogon-teal', bg: 'bg-nogon-teal/10', text: 'text-nogon-teal' },
-    { border: 'border-nogon-coral', bg: 'bg-nogon-coral/10', text: 'text-nogon-coral' },
-    { border: 'border-nogon-amber', bg: 'bg-nogon-amber/10', text: 'text-nogon-amber' },
-  ];
 
   const hotkeyActions: Record<
     string,
@@ -1352,7 +1353,39 @@
 
   $effect(loadPinnedSearches);
 
-  function syncPinnedSearches(event: StorageEvent) {
+  // Remember visits, so opening another result for the same query brings it back.
+  function visitKey(item: HistoryItem) {
+    return JSON.stringify([item.id ?? item.query, item.updated_at]);
+  }
+
+  function loadDismissedSearches() {
+    try {
+      const saved = dismissedKey && localStorage.getItem(dismissedKey);
+      const visits = saved && JSON.parse(saved);
+      dismissed = Array.isArray(visits) ? visits : [];
+    } catch {
+      dismissed = [];
+    }
+  }
+
+  $effect(loadDismissedSearches);
+
+  function dismissSearch(search: string) {
+    const hidden = recentItems.filter(
+      (item) => item.query === search || dismissed.includes(visitKey(item)),
+    );
+    dismissed = hidden.map(visitKey);
+    try {
+      if (dismissedKey) localStorage.setItem(dismissedKey, JSON.stringify(dismissed));
+    } catch {
+      toast.info('Search dismissed for this visit only.');
+    }
+  }
+
+  function syncHomeSearches(event: StorageEvent) {
+    if (event.storageArea === localStorage && (event.key === null || event.key === dismissedKey)) {
+      loadDismissedSearches();
+    }
     if (
       event.storageArea === localStorage &&
       pinPrefix &&
@@ -1407,7 +1440,7 @@
         historyCount = stats.doc_count ?? 0;
         fileCount = stats.file_count ?? 0;
         statsAvailable = true;
-        recentSearches = (stats.recent_searches ?? []).map((s: { query: string }) => s.query);
+        recentItems = stats.recent_searches ?? [];
       }
     } catch (e) {
       console.log('Failed to retrieve stats', e);
@@ -1667,11 +1700,7 @@
   <title>{query ? `${query} - ${config.title} search` : config.title}</title>
 </svelte:head>
 
-<svelte:window
-  onkeydown={handleKeydown}
-  onpopstate={handlePopState}
-  onstorage={syncPinnedSearches}
-/>
+<svelte:window onkeydown={handleKeydown} onpopstate={handlePopState} onstorage={syncHomeSearches} />
 
 <Dialog.Root bind:open={$showHelp}>
   <Dialog.Content
@@ -2810,22 +2839,33 @@
           class="home-recents flex w-full max-w-[900px] shrink-0 flex-col gap-2"
           aria-labelledby={titleId}
         >
-          <h2
-            id={titleId}
-            class="font-inter text-text-brand-secondary flex items-center gap-2 text-sm font-semibold"
-          >
-            <Icon class="text-nogon-indigo size-4" />
-            {title}
-          </h2>
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            {#each searches as search, i (search)}
-              {@const chip = chipColors[i % chipColors.length]}
+          <div class="flex items-center justify-between gap-2">
+            <h2
+              id={titleId}
+              class="font-inter flex items-center gap-2 {pinned
+                ? 'text-text-brand text-base font-bold'
+                : 'text-text-brand-secondary text-sm font-semibold'}"
+            >
+              <Icon class={pinned ? 'text-nogon-indigo size-4' : 'text-text-brand-muted size-4'} />
+              {title}
+            </h2>
+            {#if !pinned && config.historyEnabled}
+              <a
+                href={resolve('/history')}
+                class="text-nogon-indigo text-sm font-medium hover:underline">View history</a
+              >
+            {/if}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            {#each searches as search (search)}
               <div
-                class="flex max-w-full min-w-0 items-stretch border-[2px] shadow-[2px_2px_0_var(--brutal-shadow)] {chip.border} {chip.bg}"
+                class="flex max-w-full min-w-0 items-stretch {pinned
+                  ? 'border-nogon-indigo bg-nogon-indigo/10 text-nogon-indigo border-2 font-semibold shadow-[2px_2px_0_var(--brutal-shadow)]'
+                  : 'border-border-brand-muted bg-muted-surface text-text-brand-secondary border font-medium'}"
               >
                 <button
                   type="button"
-                  class="font-inter max-w-80 min-w-0 cursor-pointer truncate px-3 py-1.5 text-left text-sm font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5 {chip.text}"
+                  class="font-inter max-w-80 min-w-0 cursor-pointer truncate px-3 py-1.5 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                   title={search}
                   onclick={() => clickChip(search)}
                 >
@@ -2835,11 +2875,22 @@
                   type="button"
                   aria-label={`${pinned ? 'Unpin' : 'Pin'} search: ${search}`}
                   title={pinned ? 'Unpin search' : 'Pin search'}
-                  class="flex w-8 shrink-0 cursor-pointer items-center justify-center border-l border-current/30 hover:bg-black/5 dark:hover:bg-white/5 {chip.text}"
+                  class="flex w-9 shrink-0 cursor-pointer items-center justify-center border-l border-current/20 hover:bg-black/5 dark:hover:bg-white/5"
                   onclick={() => setSearchPinned(search, !pinned)}
                 >
                   <PinAction class="size-3.5" />
                 </button>
+                {#if !pinned}
+                  <button
+                    type="button"
+                    aria-label={`Dismiss recent search: ${search}`}
+                    title="Dismiss from home"
+                    class="flex w-9 shrink-0 cursor-pointer items-center justify-center hover:bg-black/5 dark:hover:bg-white/5"
+                    onclick={() => dismissSearch(search)}
+                  >
+                    <X class="size-4" />
+                  </button>
+                {/if}
               </div>
             {/each}
           </div>
