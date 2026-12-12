@@ -281,7 +281,6 @@
   let searchBoxEl: HTMLElement | undefined = $state();
   let statsRowEl: HTMLElement | undefined = $state();
   let kbdEl: HTMLElement | null = $state(null);
-  let underlineEl: HTMLElement | undefined = $state();
 
   const querySuggestionListId = 'query-suggestions';
   const queryFacetContext = $derived(facetSuggestionContext(query, queryCursor, config.search));
@@ -334,11 +333,6 @@
     | { type: 'hotkey'; action: string };
 
   const tips: TipPart[][] = [
-    [
-      { type: 'text', value: 'Press' },
-      { type: 'hotkey', action: 'focus_search_input' },
-      { type: 'text', value: 'to focus search anywhere' },
-    ],
     [
       { type: 'text', value: 'Use' },
       { type: 'code', value: '"quotes"' },
@@ -1432,7 +1426,6 @@
     cleanupAnimations();
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      underlineEl?.style.setProperty('transform', 'scaleX(1)');
       return;
     }
 
@@ -1450,13 +1443,6 @@
       ease: 'inOutSine',
       loop: true,
       loopDelay: 10000,
-    });
-
-    addAnimation(underlineEl, {
-      scaleX: [0, 1],
-      duration: 800,
-      ease: 'outCubic',
-      delay: 300,
     });
 
     addAnimation(searchBoxEl, {
@@ -2701,29 +2687,27 @@
   <div
     class="home-shell relative flex flex-1 flex-col items-center gap-5 overflow-y-auto px-4 py-8 md:gap-8 md:px-12 md:py-12"
   >
-    <h1
-      bind:this={heroTitleEl}
-      class="home-title font-outfit bg-clip-text text-5xl leading-none font-black tracking-[8px] text-transparent uppercase select-none md:text-9xl"
-      style="background-image: linear-gradient(90deg, var(--nogon-indigo), var(--nogon-coral), var(--nogon-teal), var(--nogon-indigo)); background-size: 300% 100%; background-position: 0% 50%;"
-    >
-      {config.title}
-    </h1>
+    <div class="flex shrink-0 flex-col items-center gap-2">
+      <h1
+        bind:this={heroTitleEl}
+        class="home-title font-outfit bg-clip-text text-5xl leading-none font-black tracking-[8px] text-transparent uppercase select-none md:text-[5.5rem]"
+        style="background-image: linear-gradient(90deg, var(--nogon-indigo), var(--nogon-coral), var(--nogon-teal), var(--nogon-indigo)); background-size: 300% 100%; background-position: 0% 50%;"
+      >
+        {config.title}
+      </h1>
 
-    {#if config.subtitle}
-      <p class="home-subtitle font-inter text-text-brand-secondary text-center text-sm md:text-lg">
-        {@html config.subtitle}
-      </p>
-    {/if}
-    <div
-      bind:this={underlineEl}
-      class="home-underline h-[3px] w-48"
-      style="background: linear-gradient(90deg, var(--nogon-indigo), var(--nogon-coral), var(--nogon-teal)); transform: scaleX(0); transform-origin: left;"
-    ></div>
-
-    <div class="relative z-40 w-full max-w-[1100px] shrink-0">
+      {#if config.subtitle}
+        <p
+          class="home-subtitle font-inter text-text-brand-secondary text-center text-sm md:text-lg"
+        >
+          {@html config.subtitle}
+        </p>
+      {/if}
+    </div>
+    <div class="relative z-40 my-2 w-full max-w-[1100px] shrink-0">
       <div
         bind:this={searchBoxEl}
-        class="home-search border-brutal-border bg-card-surface flex h-12 w-full items-center gap-3 border-[3px] px-4 md:h-15 md:px-5"
+        class="home-search border-brutal-border bg-card-surface flex h-12 w-full items-center gap-2 border-[3px] px-3 md:h-16 md:gap-3 md:px-5"
       >
         <Search aria-hidden="true" class="text-nogon-indigo size-5 shrink-0 md:size-6" />
         <Input
@@ -2744,8 +2728,16 @@
           onselect={handleQuerySelection}
           onclick={handleQuerySelection}
           onkeydown={handleQueryInputKeydown}
-          class="font-inter text-text-brand placeholder:text-text-brand-muted h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-lg font-medium shadow-none focus-visible:ring-0 md:text-2xl"
+          class="font-inter text-text-brand placeholder:text-text-brand-muted h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-2xl"
         />
+        {#if hotkeyByAction.focus_search_input}
+          <Kbd
+            class="bg-muted-surface border-border-brand-muted font-fira text-text-brand-muted hidden border px-2 py-1 text-xs md:inline-flex"
+            title="Focus search input"
+          >
+            {hotkeyByAction.focus_search_input}
+          </Kbd>
+        {/if}
         <Tooltip.Provider delayDuration={0}>
           <Tooltip.Root>
             <Tooltip.Trigger>
@@ -3016,12 +3008,6 @@
       4px 4px 0 var(--nogon-indigo);
   }
 
-  .home-title,
-  .home-subtitle,
-  .home-underline {
-    flex-shrink: 0;
-  }
-
   @media (min-width: 48rem) and (max-height: 48rem) {
     .home-shell {
       gap: clamp(0.75rem, 2vh, 1.25rem);
@@ -3030,7 +3016,7 @@
     }
 
     .home-title {
-      font-size: clamp(3.5rem, 14vh, 6rem);
+      font-size: clamp(3.5rem, 10vh, 5.5rem);
     }
   }
 
