@@ -2332,6 +2332,35 @@ test('the About page explains what versioning rules do', async ({ page }) => {
   await expect(rules).toContainText(/Versioning rules keep previous versions/);
 });
 
+test('Safari visitors can open the userscript setup guide from the navigation menu', async ({
+  page,
+  isMobile,
+}) => {
+  const userAgent = isMobile
+    ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1'
+    : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15';
+  await page.addInitScript((value) => {
+    Object.defineProperty(navigator, 'userAgent', { value });
+  }, userAgent);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Install for Safari', exact: true })).toHaveAttribute(
+    'href',
+    'https://nogon.eu/docs/browser-extension#safari',
+  );
+});
+
+test('the About page lists Safari alongside the browser extensions', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page.getByRole('link', { name: 'Safari', exact: true })).toHaveAttribute(
+    'href',
+    'https://nogon.eu/docs/browser-extension#safari',
+  );
+  await expect(page.getByRole('link', { name: 'Firefox', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Chrome / Edge', exact: true })).toBeVisible();
+});
+
 for (const title of [undefined, 'Nogon', 'Hister', 'My archive', '']) {
   test(`branding preserves configured title ${JSON.stringify(title)}`, async ({ page }) => {
     await mockAPI(page, { config: { title } });

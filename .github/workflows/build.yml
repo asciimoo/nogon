@@ -52,10 +52,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check for website/component changes
+      - name: Check for website, extension, or component changes
         id: changes
         run: |
-          FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- 'webui/website/**' 'webui/components/**' 'package.json' 'package-lock.json')
+          FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- 'webui/website/**' 'webui/ext/**' 'webui/components/**' 'package.json' 'package-lock.json')
           if [ -z "$FILES" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else

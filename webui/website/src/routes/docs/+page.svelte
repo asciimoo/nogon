@@ -146,6 +146,13 @@
           <span class="sr-only">(opens in a new tab)</span>
         </a>
       </li>
+      <li>
+        <a href="/docs/browser-extension#safari" class="docs-link">
+          <Globe size={20} aria-hidden="true" class="shrink-0 text-(--section-accent)" />
+          <div class="docs-copy"><h3>Safari Userscript</h3></div>
+          <span class="docs-arrow" aria-hidden="true"><ArrowRightIcon size={18} /></span>
+        </a>
+      </li>
     </ul>
   </section>
 </section>

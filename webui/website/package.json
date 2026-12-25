@@ -6,7 +6,9 @@
     "prepare": "node -e \"if (process.env.NODE_ENV !== 'production') require('node:child_process').execSync('svelte-kit sync', { stdio: 'inherit' })\"",
     "test:markdown": "node tests/markdown.test.js",
     "test:browser": "playwright test",
+    "prebuild": "npm run build:userscript -w @nogon/ext",
     "build": "vite build",
+    "predev": "npm run build:userscript -w @nogon/ext",
     "dev": "vite dev",
     "preview": "vite preview"
   },

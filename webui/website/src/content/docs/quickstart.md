@@ -35,10 +35,11 @@ To change storage, logging, interface, database, or authentication settings, rev
 
 ## Installing a Browser Extension
 
-Install one or more of the following extensions to index any pages you _newly_ visit:
+Connect your browser to start saving pages you visit.
 
 - **Chrome**: [Install from Chrome Web Store](https://chromewebstore.google.com/detail/nogon/cciilamhchpmbdnniabclekddabkifhb)
 - **Firefox**: [Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/nogon/) (also available on Firefox Mobile!)
+- **Safari** uses the [Nogon userscript](browser-extension#safari) to save pages on demand.
 
 To choose which pages you save, open the Nogon extension popup and turn off **Automatic indexing**. Choose **Index this page now** to save the current page while automatic indexing is off.
 
@@ -60,7 +61,7 @@ If JavaScript is unavailable, the home page automatically shows the basic search
 
 To find your first page:
 
-1. With the server running and the extension enabled, visit a page you want to keep. If you turned off automatic indexing, choose **Index this page now** in the popup.
+1. With the server running and the extension enabled, visit a page you want to keep. If you turned off automatic indexing, choose **Index this page now** in the popup. In Safari, choose **Save this page to Nogon** in Tampermonkey.
 2. Open Nogon at <http://127.0.0.1:4433> and refresh to check that the indexed page count has increased.
 3. Search for a few distinctive words from the page. Open the matching result or its stored preview.
 

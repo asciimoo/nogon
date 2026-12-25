@@ -134,6 +134,8 @@ export default defineConfig(({ mode }) => {
 // @namespace    https://nogon.eu/
 // @version      ${version}
 // @description  Save pages to your Nogon server
+// @updateURL    https://nogon.eu/nogon.user.js
+// @downloadURL  https://nogon.eu/nogon.user.js
 // @match        http://*/*
 // @match        https://*/*
 // @run-at       document-idle

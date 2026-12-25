@@ -11,12 +11,17 @@
   const chromeExtensionURL =
     'https://chromewebstore.google.com/detail/nogon/cciilamhchpmbdnniabclekddabkifhb';
   const firefoxExtensionURL = 'https://addons.mozilla.org/en-US/firefox/addon/nogon/';
+  const safariSetupURL = '/docs/browser-extension#safari';
 
   let extensionDownloadURL = chromeExtensionURL;
+  $: isSafari = extensionDownloadURL === safariSetupURL;
 
   onMount(() => {
-    if (/(Firefox|FxiOS)\//i.test(navigator.userAgent)) {
+    const userAgent = navigator.userAgent;
+    if (/(Firefox|FxiOS)\//i.test(userAgent)) {
       extensionDownloadURL = firefoxExtensionURL;
+    } else if (/\bVersion\/\S+ (?:Mobile\/\S+ )?Safari\//.test(userAgent)) {
+      extensionDownloadURL = safariSetupURL;
     }
   });
 
@@ -74,11 +79,11 @@
         </Button>
         <Button
           href={extensionDownloadURL}
-          target="_blank"
-          rel="noopener noreferrer"
+          target={isSafari ? undefined : '_blank'}
+          rel={isSafari ? undefined : 'noopener noreferrer'}
           class="bg-brutal-card font-space brutal-press-lg border-brutal-border h-auto justify-center rounded-none border-[3px] px-8 py-4 text-[15px] font-bold tracking-[1.3px] text-[var(--text-primary)] uppercase no-underline hover:bg-[var(--text-primary)] hover:text-white"
         >
-          Download extension
+          {isSafari ? 'Install for Safari' : 'Download extension'}
           <ArrowRight size={18} />
         </Button>
       </div>

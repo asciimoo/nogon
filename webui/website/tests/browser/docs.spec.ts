@@ -1,6 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test';
 
+test('Safari visitors can open the installation guide and get a versioned userscript', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/docs');
+  await page.getByRole('link', { name: 'Safari Userscript', exact: true }).click();
+  const article = page.getByRole('article');
+  await expect(article.getByRole('heading', { name: 'Safari', exact: true })).toBeVisible();
+  await expect(article.getByText('Save this page to Nogon', { exact: true })).toBeVisible();
+  const install = article.getByRole('link', { name: 'Install the Nogon userscript', exact: true });
+  await expect(install).toHaveAttribute('href', '/nogon.user.js');
+
+  const response = await request.get('/nogon.user.js');
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toMatch(/javascript/);
+  const script = await response.text();
+  expect(script).toMatch(/^\/\/ ==UserScript==\n/);
+  expect(script).toMatch(/^\/\/ @version\s+\d+\.\d+\.\d+$/m);
+  expect(script).toMatch(/^\/\/ @updateURL\s+https:\/\/nogon\.eu\/nogon\.user\.js$/m);
+  expect(script).toMatch(/^\/\/ @downloadURL\s+https:\/\/nogon\.eu\/nogon\.user\.js$/m);
+  expect(script).toContain('Save this page to Nogon');
+});
+
+test('the homepage offers Safari setup to Safari visitors', async ({ page, isMobile }) => {
+  const userAgent = isMobile
+    ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1'
+    : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15';
+  await page.addInitScript((value) => {
+    Object.defineProperty(navigator, 'userAgent', { value });
+  }, userAgent);
+
+  await page.goto('/');
+  const install = page.getByRole('link', { name: 'Install for Safari', exact: true });
+  await expect(install).toHaveAttribute('href', '/docs/browser-extension#safari');
+});
+
 test('visitors can get troubleshooting help or support the project', async ({ page, isMobile }) => {
   await page.goto('/docs/troubleshooting');
   const article = page.getByRole('article');

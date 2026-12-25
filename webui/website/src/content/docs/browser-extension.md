@@ -44,9 +44,21 @@ The Nogon browser extension is the primary way to automatically index your brows
 
 - **Chrome / Chromium / Edge**: [Install from Chrome Web Store](https://chromewebstore.google.com/detail/nogon/cciilamhchpmbdnniabclekddabkifhb)
 - **Firefox**: [Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/nogon/) (also works on Firefox for Android)
+- **Safari** uses the [Nogon userscript](#safari) to save pages on demand.
 - **qutebrowser**: Use the built in `nogon companion qutebrowser` command as described below.
 
 > The extension only communicates with your Nogon server, it never contacts any third-party services or the websites you visit (except for downloading the page's favicon while collecting page data).
+
+### Safari
+
+1. Install [Tampermonkey for Safari](https://www.tampermonkey.net/?browser=safari) on your Mac, iPhone, or iPad. Enable it in Safari and give it access to the sites you want to save.
+2. <a href="/nogon.user.js" data-sveltekit-reload>Install the Nogon userscript</a> and confirm in Tampermonkey.
+3. Open a page you want to keep. In Safari's Extensions menu, open Tampermonkey and choose **Save this page to Nogon**.
+4. On your first save, enter the full Nogon server address, including any port and path prefix. If authentication is required, enter your Nogon access token. Approve the connection to your server if Tampermonkey asks.
+
+If Nogon runs on another device, use an address that Safari can reach from this device. Choose **Configure Nogon** in Tampermonkey to change the address or token later.
+
+The userscript saves HTML and plain text pages on demand. Nogon applies your indexing rules.
 
 ### qutebrowser
 
