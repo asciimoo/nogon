@@ -196,9 +196,8 @@
           <span class="step-number" aria-hidden="true">01</span>
           <h3 class="card-title">Connect the browser extension</h3>
           <p class="card-copy">
-            Chrome and Firefox can save pages automatically as you browse. In Safari, use
-            Tampermonkey to save individual pages. Enter your Nogon server URL and access token if
-            required.
+            Use the Chrome or Firefox extension or the Safari userscript to save pages as you
+            browse. Enter your Nogon server URL and access token if required.
           </p>
           <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2">
             {#each Object.values(extensionLinks) as link (link.href)}

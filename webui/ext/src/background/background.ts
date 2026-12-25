@@ -1,4 +1,5 @@
 import { fetchAPI, sendPageData, sendPDFData, sendResult } from '../modules/network';
+import { compilePatterns, isPageSkipped, isURLSkipped, type IndexingRules } from '../modules/rules';
 import { ensureDefaultServerURL } from '../modules/settings';
 import { getTabPageURL } from '../modules/tabs';
 
@@ -249,11 +250,6 @@ chrome.webRequest?.onHeadersReceived.addListener(
 
 // --- Indexing rules cache ---
 
-interface IndexingRules {
-  allow: (RegExp | null)[];
-  skip: (RegExp | null)[];
-}
-
 interface IndexingRulesCache {
   rules: IndexingRules;
   timestamp: number;
@@ -261,33 +257,6 @@ interface IndexingRulesCache {
 
 const INDEXING_RULES_TTL = 60_000;
 let indexingRulesCache: IndexingRulesCache | null = null;
-
-function compilePatterns(patterns: string[]): (RegExp | null)[] {
-  return patterns.map((pattern) => {
-    try {
-      let flags = 'u';
-      if (pattern.startsWith('(?i)')) {
-        pattern = pattern.replace('(?i)', '');
-        flags = 'ui';
-      }
-      return new RegExp(pattern, flags);
-    } catch (_) {
-      // Go patterns unsupported by JavaScript are evaluated by the server.
-      return null;
-    }
-  });
-}
-
-function isURLSkipped(url: string, rules: IndexingRules): boolean {
-  return (
-    (rules.allow.length > 0 && !rules.allow.some((re) => re === null || re.test(url))) ||
-    rules.skip.some((re) => re?.test(url))
-  );
-}
-
-function isPageSkipped(url: string, sourceURL: string, rules: IndexingRules): boolean {
-  return isURLSkipped(url, rules) || isURLSkipped(sourceURL.split('#', 1)[0], rules);
-}
 
 let indexingRulesFetch: Promise<IndexingRules> | null = null;
 
