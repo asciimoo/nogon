@@ -5,9 +5,10 @@
   "scripts": {
     "clean": "rm -rf dist/*",
     "build": "vite build",
+    "build:userscript": "vite build --mode userscript",
     "dev": "vite build --watch --mode development",
-    "pretest": "npm run build -- --logLevel warn",
-    "test": "node --test src/content/content.test.js src/background/background.test.js src/popup/popup.test.js"
+    "pretest": "npm run build -- --logLevel warn && npm run build:userscript -- --logLevel warn",
+    "test": "node --test src/content/content.test.js src/background/background.test.js src/popup/popup.test.js src/userscript/userscript.test.js"
   },
   "dependencies": {
     "@fontsource/fira-code": "^5.3.1",

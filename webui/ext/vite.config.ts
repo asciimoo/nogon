@@ -1,4 +1,4 @@
-import { build, defineConfig } from 'vite';
+import { build, defineConfig, type UserConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'path';
@@ -85,7 +85,7 @@ function extensionPlugin(mode: string) {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+const extensionConfig = (mode: string): UserConfig => ({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -110,4 +110,43 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [tailwindcss(), svelte(), extensionPlugin(mode)],
-}));
+});
+
+export default defineConfig(({ mode }) => {
+  if (mode !== 'userscript') return extensionConfig(mode);
+
+  const { version } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8'),
+  );
+  return {
+    publicDir: false,
+    build: {
+      outDir: 'build/userscript',
+      // Vite's minifier strips the metadata block that userscript managers read.
+      minify: false,
+      rolldownOptions: {
+        input: resolve(import.meta.dirname, 'src/userscript/userscript.ts'),
+        output: {
+          format: 'iife',
+          entryFileNames: 'nogon.user.js',
+          banner: `// ==UserScript==
+// @name         Nogon
+// @namespace    https://nogon.eu/
+// @version      ${version}
+// @description  Save pages to your Nogon server
+// @match        http://*/*
+// @match        https://*/*
+// @run-at       document-idle
+// @noframes
+// @sandbox      DOM
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_registerMenuCommand
+// @grant        GM.xmlHttpRequest
+// @connect      *
+// ==/UserScript==`,
+        },
+      },
+    },
+  };
+});
