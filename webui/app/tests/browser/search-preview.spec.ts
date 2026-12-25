@@ -2345,10 +2345,9 @@ test('Safari visitors can open the userscript setup guide from the navigation me
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Open navigation menu' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Install for Safari', exact: true })).toHaveAttribute(
-    'href',
-    'https://nogon.eu/docs/browser-extension#safari',
-  );
+  await expect(
+    page.getByRole('menuitem', { name: 'Install for Safari', exact: true }),
+  ).toHaveAttribute('href', 'https://nogon.eu/docs/browser-extension#safari');
 });
 
 test('the About page lists Safari alongside the browser extensions', async ({ page }) => {

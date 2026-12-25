@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { fetchConfig, type AppConfig } from '#lib/api.js';
-  import { extensionStores } from '#lib/extension.js';
+  import { extensionLinks } from '#lib/extension.js';
   import { Button } from '@nogon/components/ui/button';
   import {
     ArrowRight,
@@ -196,13 +196,14 @@
           <span class="step-number" aria-hidden="true">01</span>
           <h3 class="card-title">Connect the browser extension</h3>
           <p class="card-copy">
-            Install the extension to save pages as you browse. In its settings, enter your Nogon
-            server URL and access token if required.
+            Chrome and Firefox can save pages automatically as you browse. In Safari, use
+            Tampermonkey to save individual pages. Enter your Nogon server URL and access token if
+            required.
           </p>
           <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2">
-            {#each Object.entries(extensionStores) as [browser, store] (browser)}
-              <a class="text-link" href={store.href} target="_blank" rel="noopener noreferrer">
-                {browser === 'firefox' ? 'Firefox' : 'Chrome / Edge'}
+            {#each Object.values(extensionLinks) as link (link.href)}
+              <a class="text-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.browserName}
                 <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" />
               </a>
             {/each}

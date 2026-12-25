@@ -6,7 +6,7 @@
   import { ExternalLink, Keyboard, LogIn, LogOut, Menu, UserRound } from '@lucide/svelte';
   import type { AppConfig } from '#lib/api.js';
   import { redirectToAuth } from '#lib/auth-navigation.js';
-  import { detectExtensionBrowser, extensionStores } from '#lib/extension.js';
+  import { detectExtensionBrowser, extensionLinks } from '#lib/extension.js';
   import { showHelp } from '#lib/stores.js';
   import ThemeMenu from './ThemeMenu.svelte';
   import PreferenceStatus from './PreferenceStatus.svelte';
@@ -44,7 +44,7 @@
     extensionBrowser
       ? [
           ...secondaryMenuItems,
-          { ...extensionStores[extensionBrowser], color: 'var(--nogon-rose)', external: true },
+          { ...extensionLinks[extensionBrowser], color: 'var(--nogon-rose)', external: true },
         ]
       : secondaryMenuItems,
   );
