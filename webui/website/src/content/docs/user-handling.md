@@ -24,11 +24,12 @@ start the server. OAuth and proxy authentication can create ordinary accounts
 automatically. Setting `server.proxy_auth_header` also enables user handling
 automatically.
 
-For containerized setups, first stop the container after the initial run. Then run the creation command in an interactive, one-off container. 
+For containerized setups, first stop the container after the initial run. Then run the creation command in an interactive, one-off container.
 Specify the exactly same image and volume mapping as your real container.
-Set the `HISTER__APP__USER_HANDLING` environment variable to `true`. 
+Set the `HISTER__APP__USER_HANDLING` environment variable to `true`.
 
 Example:
+
 ```sh
 [docker|podman] run --rm -it \
     --network none -v nogon_data:/hister/data \
@@ -36,8 +37,8 @@ Example:
     ghcr.io/asciimoo/hister:latest \
     user create admin --offline --admin
 ```
-Subsequent users can be created online, remotely by specifying `--server-url` and the admin `--token`.
 
+Subsequent users can be created online, remotely by specifying `--server-url` and the admin `--token`.
 
 Starting or reloading without a usable administrator logs a warning and continues.
 Ordinary users can still sign in, but administrative actions remain unavailable.
