@@ -697,17 +697,11 @@ test('code previews ignore a delayed language load after selecting plain text', 
   page,
 }) => {
   const source = 'const answer = 42;\n';
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let started!: () => void;
-  const loading = new Promise<void>((resolve) => {
-    started = resolve;
-  });
+  const release = Promise.withResolvers<void>();
+  const loading = Promise.withResolvers<string>();
   await page.route(/shiki.*langs.*javascript/, async (route) => {
-    started();
-    await gate;
+    loading.resolve(route.request().url());
+    await release.promise;
     await route.continue();
   });
   await page.route('**/api/preview?*', (route) =>
@@ -719,11 +713,15 @@ test('code previews ignore a delayed language load after selecting plain text', 
     }),
   );
   await page.goto(previewPath());
-  await loading;
+  const languageModule = await loading.promise;
   const region = page.getByRole('region', { name: 'Code preview' });
   await region.getByRole('combobox', { name: 'Code language' }).selectOption('plaintext');
-  release();
-  await page.waitForLoadState('networkidle');
+  release.resolve();
+  // Wait for the same module the preview was loading and give its update a frame to render.
+  await page.evaluate(async (url) => {
+    await import(url);
+    await new Promise(requestAnimationFrame);
+  }, languageModule);
   await expect(region.locator('pre code')).toHaveJSProperty('textContent', source);
   await expect(region.locator('.code-token')).toHaveCount(0);
 });
@@ -763,15 +761,17 @@ test('local file result titles open fullscreen previews with a download action',
     url: 'file:///home/me/notes.txt',
     title: 'Local notes',
   };
+  const initialSearch = Promise.withResolvers<void>();
   await page.routeWebSocket('**/search', (socket) => {
-    socket.onMessage(() =>
+    socket.onMessage(() => {
       socket.send(
         JSON.stringify({
           documents: [{ id: 'document-1', url: original, title: preview.title }, file],
           total: 2,
         }),
-      ),
-    );
+      );
+      initialSearch.resolve();
+    });
   });
   await page.route('**/api/preview?*', (route) => {
     const isFile = new URL(route.request().url()).searchParams.get('url') === file.url;
@@ -789,6 +789,8 @@ test('local file result titles open fullscreen previews with a download action',
   page.on('download', (download) => downloads.push(download.suggestedFilename()));
 
   await page.goto('/?q=notes');
+  // The first navigation on a cold Vite server can outlast the locator timeout.
+  await initialSearch.promise;
   const rows = page.locator('[data-result]');
   await expect(rows).toHaveCount(2);
   await expect(
@@ -2317,8 +2319,13 @@ test('a delayed preview failure does not replace a newly selected document', asy
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, previewPath('https://example.com/another-article'));
   await expect(page.getByText('Saved article content', { exact: true })).toBeVisible();
+  const stalePreview = page.waitForEvent('requestfinished', (request) => {
+    const url = new URL(request.url());
+    return url.pathname === '/api/preview' && url.searchParams.get('url') === original;
+  });
   finish();
-  await page.waitForLoadState('networkidle');
+  await stalePreview;
+  await page.evaluate(() => new Promise(requestAnimationFrame));
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('Saved article content', { exact: true })).toBeVisible();
 });
